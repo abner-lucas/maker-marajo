@@ -29,26 +29,19 @@ function paginaPainel() {
   }
   const t = HtmlService.createTemplate(PAINEL_HTML);
   t.email = email;
-  t.meses = mesesDoPainel();
+  const h = impP(new Date());
+  t.mesAtual = h.ano + '-' + imp2(h.mes + 1);
+  t.hoje = impChave(new Date());
   t.pasta = pastaRaiz().getUrl();
   t.automatico = ScriptApp.getProjectTriggers().some(function (g) { return g.getHandlerFunction() === 'atualizarImpressos'; });
   return t.evaluate().setTitle('Painel de impressos · LabMaker').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-/** Mês passado, atual e os 3 seguintes */
-function mesesDoPainel() {
-  const h = impP(new Date());
-  const lista = [];
-  for (let i = -1; i <= 3; i++) {
-    const d = new Date(Date.UTC(h.ano, h.mes + i, 1, 3));
-    const p = impP(d);
-    lista.push({ valor: p.ano + '-' + imp2(p.mes + 1), nome: IMP_MESES[p.mes] + ' de ' + p.ano, atual: i === 0 });
-  }
-  return lista;
-}
-
-/** Chamado pelo painel (google.script.run). tipo: calendario | reservas | tickets */
-function painelGerar(tipo, mesTexto) {
+/**
+ * Chamado pelo painel (google.script.run). Funciona para qualquer mês/ano.
+ * tipo: calendario | reservas | tickets · mesTexto: 'AAAA-MM' · diaTexto: 'AAAA-MM-DD' (semana dos tickets)
+ */
+function painelGerar(tipo, mesTexto, diaTexto) {
   if (!usuarioPermitido()) throw new Error('Acesso restrito.');
   const m = String(mesTexto || '').match(/^(\d{4})-(\d{2})$/);
   const hoje = impP(new Date());
@@ -56,7 +49,8 @@ function painelGerar(tipo, mesTexto) {
   const mes = m ? Number(m[2]) - 1 : hoje.mes;
   let arquivo;
   if (tipo === 'tickets') {
-    arquivo = gerarTicketsDaSemana();
+    const dm = String(diaTexto || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    arquivo = gerarTicketsDaSemana(dm ? new Date(Date.UTC(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), 15)) : new Date());
   } else {
     const docs = documentosDoMes(ano, mes);
     const nomeMes = IMP_MESES[mes] + ' ' + ano;
@@ -84,8 +78,12 @@ const PAINEL_HTML = `<!DOCTYPE html>
   .rot{font-size:11px;font-weight:bold;letter-spacing:2px;color:#FF6B35;text-transform:uppercase}
   h1{font-size:30px;margin:6px 0 4px;letter-spacing:-.5px}
   .sub{color:#4a443c;font-size:14px;margin:0}
-  .mes{margin:26px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  select{font-size:15px;font-weight:bold;padding:10px 12px;border:1px solid #d8cfbf;border-radius:10px;background:#fff}
+  .mes{margin:26px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input[type=month],input[type=date]{font:bold 15px Arial;padding:9px 12px;border:1px solid #d8cfbf;border-radius:10px;background:#fff;color:#16130f}
+  .seta{background:#fff;color:#16130f;border:1px solid #d8cfbf;padding:9px 13px}
+  .seta:hover{background:#16130f;color:#fff}
+  .semana{display:flex;gap:6px;align-items:center;font-size:12px;color:#4a443c;margin:-4px 0 12px}
+  .semana input{font-size:13px;padding:6px 8px}
   .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
   .c{background:#fff;border:1px solid #e4ddd0;border-radius:16px;padding:18px;display:flex;flex-direction:column}
   .c h2{font-size:17px;margin:10px 0 4px}
@@ -107,9 +105,12 @@ const PAINEL_HTML = `<!DOCTYPE html>
   <p class="sub">Gera os PDFs com os dados atualizados da agenda agora. Conectado como <b><?= email ?></b>.</p>
 
   <div class="mes"><label for="mes"><b>Mês:</b></label>
-    <select id="mes"><? for (var i = 0; i < meses.length; i++) { ?>
-      <option value="<?= meses[i].valor ?>" <?= meses[i].atual ? 'selected' : '' ?>><?= meses[i].nome ?></option><? } ?>
-    </select></div>
+    <button class="seta" type="button" onclick="mudarMes(-1)" aria-label="Mês anterior">‹</button>
+    <input type="month" id="mes" value="<?= mesAtual ?>" min="2020-01" required>
+    <button class="seta" type="button" onclick="mudarMes(1)" aria-label="Próximo mês">›</button>
+    <button class="seta" type="button" onclick="document.getElementById('mes').value='<?= mesAtual ?>'">Mês atual</button>
+  </div>
+  <p class="sub" style="font-size:12.5px;color:#8a8276">Qualquer mês e ano: os PDFs são gerados na hora com os dados da agenda.</p>
 
   <div class="cartoes">
     <div class="c"><span class="tag" style="background:#FF6B35">A4 deitado</span><h2>Calendário do mês</h2>
@@ -119,7 +120,8 @@ const PAINEL_HTML = `<!DOCTYPE html>
       <p>Lista interna com responsáveis, finalidade e espaço para o visto de presença.</p>
       <button onclick="gerar('reservas',this)">Gerar lista</button><a class="abrir" target="_blank">Abrir PDF para imprimir</a><div class="ok"></div></div>
     <div class="c"><span class="tag" style="background:#23963C">4 por folha</span><h2>Tickets da semana</h2>
-      <p>Tickets desta semana (segunda a domingo) com linhas de corte para o quadro.</p>
+      <p>Tickets da semana escolhida (segunda a domingo) com linhas de corte para o quadro.</p>
+      <label class="semana">Semana do dia <input type="date" id="dia" value="<?= hoje ?>"></label>
       <button onclick="gerar('tickets',this)">Gerar tickets</button><a class="abrir" target="_blank">Abrir PDF para imprimir</a><div class="ok"></div></div>
   </div>
 
@@ -141,7 +143,12 @@ const PAINEL_HTML = `<!DOCTYPE html>
       .withFailureHandler(function (e) {
         botao.disabled = false; botao.textContent = 'Tentar de novo'; ok.style.color = '#E5484D'; ok.textContent = e.message;
       })
-      .painelGerar(tipo, document.getElementById('mes').value);
+      .painelGerar(tipo, document.getElementById('mes').value, document.getElementById('dia').value);
+  }
+  function mudarMes(n) {
+    var c = document.getElementById('mes'), p = (c.value || '<?= mesAtual ?>').split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1 + n, 1);
+    c.value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
   }
   function ativar(b) {
     b.disabled = true; b.textContent = 'Ligando…';

@@ -2,6 +2,8 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  # Atalho para o Painel de impressos (o acesso continua exigindo login Google autorizado)
+  RewriteRule ^painel/?$ https://script.google.com/macros/s/AKfycbzhrMRbA872Lz1kTFQ1nl9fBUkZK0_4OMFEhplpMGzl1oOCO3OeXjmw_0dSfZ1U60EgFQ/exec?acao=painel [R=302,L]
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

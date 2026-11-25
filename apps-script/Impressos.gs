@@ -442,3 +442,57 @@ function impEmailTicket(r) {
     '</td></tr></table></div>'
   );
 }
+
+/* =====================================================================
+ * 6. FERIADOS DE QUALQUER ANO (calculados, sem depender de serviço externo)
+ * Nacionais (Lei 662/1949 e alterações), estadual do Pará e pontos facultativos usuais.
+ * Para incluir feriados municipais de Breves ou recessos, acrescente em IMP_FERIADOS_FIXOS.
+ * ===================================================================== */
+var IMP_FERIADOS_FIXOS = [
+  ['01-01', 'Ano Novo', 'feriado'],
+  ['04-21', 'Tiradentes', 'feriado'],
+  ['05-01', 'Dia do Trabalho', 'feriado'],
+  ['08-15', 'Adesão do Pará à Independência', 'feriado'],
+  ['09-07', 'Independência do Brasil', 'feriado'],
+  ['10-12', 'Nossa Senhora Aparecida', 'feriado'],
+  ['10-28', 'Dia do Servidor Público', 'ponto-facultativo'],
+  ['11-02', 'Finados', 'feriado'],
+  ['11-15', 'Proclamação da República', 'feriado'],
+  ['11-20', 'Dia da Consciência Negra', 'feriado'],
+  ['12-24', 'Véspera de Natal (após 14h)', 'ponto-facultativo'],
+  ['12-25', 'Natal', 'feriado'],
+  ['12-31', 'Véspera de Ano Novo (após 14h)', 'ponto-facultativo'],
+];
+/** [dias a partir da Páscoa, nome, tipo] */
+var IMP_FERIADOS_PASCOA = [
+  [-48, 'Carnaval', 'ponto-facultativo'],
+  [-47, 'Carnaval', 'ponto-facultativo'],
+  [-46, 'Quarta-feira de Cinzas (até 14h)', 'ponto-facultativo'],
+  [-2, 'Paixão de Cristo', 'feriado'],
+  [60, 'Corpus Christi', 'ponto-facultativo'],
+];
+
+/** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher) → [mês 0-11, dia] */
+function impPascoa(ano) {
+  var a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  var f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return [mes - 1, dia];
+}
+
+/** Feriados e pontos facultativos entre duas datas: [{inicio, titulo, tipo}] */
+function impFeriados(de, ate) {
+  var lista = [];
+  for (var ano = impP(de).ano; ano <= impP(ate).ano; ano++) {
+    IMP_FERIADOS_FIXOS.forEach(function (f) {
+      var md = f[0].split('-');
+      lista.push({ inicio: new Date(Date.UTC(ano, Number(md[0]) - 1, Number(md[1]), 3)), titulo: f[1], tipo: f[2] });
+    });
+    var p = impPascoa(ano);
+    IMP_FERIADOS_PASCOA.forEach(function (f) {
+      lista.push({ inicio: new Date(Date.UTC(ano, p[0], p[1] + f[0], 3)), titulo: f[1], tipo: f[2] });
+    });
+  }
+  return lista.filter(function (e) { return e.inicio >= de && e.inicio < ate; });
+}

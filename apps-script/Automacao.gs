@@ -13,7 +13,6 @@
  */
 
 const PASTA_IMPRESSOS = 'LabMaker · Impressos';
-const SITE_AGENDA_API = 'https://makermarajo.com/api/agenda.php';
 const LINK_QR = 'https://makermarajo.com/agendamento';
 
 /* ------------------------------------------------------------------ leitura */
@@ -58,17 +57,9 @@ function lerReservas(de, ate) {
   });
 }
 
-/** Feriados e pontos facultativos (o site já junta o calendário de feriados do Google) */
+/** Feriados e pontos facultativos de qualquer período (calculados em Impressos.gs) */
 function lerDatasEspeciais(de, ate) {
-  try {
-    const dados = JSON.parse(UrlFetchApp.fetch(SITE_AGENDA_API, { muteHttpExceptions: true }).getContentText());
-    return (dados.eventos || []).filter(function (e) { return e.tipo; }).map(function (e) {
-      return { inicio: new Date(e.inicio), titulo: e.titulo, tipo: e.tipo };
-    }).filter(function (e) { return e.inicio >= de && e.inicio < ate; });
-  } catch (err) {
-    console.warn(err);
-    return [];
-  }
+  return impFeriados(de, ate);
 }
 
 /** QR code como imagem embutida (guardado em cache por 6 h) */
@@ -172,8 +163,8 @@ function documentoTicketsDaSemana(dia) {
   return { html: impFolhaTickets(lista, qrDataUri(LINK_QR), titulo), titulo: titulo, de: s.de };
 }
 
-function gerarTicketsDaSemana() {
-  const d = documentoTicketsDaSemana(new Date());
+function gerarTicketsDaSemana(dia) {
+  const d = documentoTicketsDaSemana(dia || new Date());
   const p = impP(d.de);
   return salvarNaPasta(pastaDoMes(p.ano, p.mes), pdfDe(d.html, 'Tickets da semana ' + d.titulo.replace(/\//g, '-')));
 }

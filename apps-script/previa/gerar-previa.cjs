@@ -105,9 +105,7 @@ main().catch((e) => { console.error(e); process.exit(1); });
 (function previaPainel() {
   const c = {}; vm.createContext(c);
   vm.runInContext(fs.readFileSync(path.join(AQUI, '..', 'Painel.gs'), 'utf8').replace(/^const /gm, 'var '), c);
-  const dados = { email: 'labmaker.breves@ifpa.edu.br', pasta: '#', automatico: false,
-    meses: ['2026-10|Outubro de 2026', '2026-11|Novembro de 2026|1', '2026-12|Dezembro de 2026', '2027-01|Janeiro de 2027', '2027-02|Fevereiro de 2027']
-      .map((s) => { const [valor, nome, atual] = s.split('|'); return { valor, nome, atual: !!atual }; }) };
+  const dados = { email: 'labmaker.breves@ifpa.edu.br', pasta: '#', automatico: true, mesAtual: '2026-11', hoje: '2026-11-25' };
   // mini-intérprete dos <? ?> / <?= ?> do HtmlService
   let js = 'let out="";with(d){', resto = c.PAINEL_HTML, re = /<\?(=?)([\s\S]*?)\?>/g, ult = 0, m;
   while ((m = re.exec(resto))) { js += 'out+=' + JSON.stringify(resto.slice(ult, m.index)) + ';' + (m[1] ? 'out+=(' + m[2] + ');' : m[2]); ult = re.lastIndex; }
