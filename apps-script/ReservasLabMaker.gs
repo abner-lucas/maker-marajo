@@ -17,7 +17,10 @@
  *   - aceita reserva de um dia ou repetida toda semana (ex.: quarta e quinta até 12/12);
  *   - recusa horários já ocupados, datas passadas e pedidos fora dos limites;
  *   - cria o evento como PRIVADO (o público vê só "ocupado"; nome e e-mail ficam
- *     visíveis apenas para a equipe) e envia convite por e-mail para quem reservou.
+ *     visíveis apenas para a equipe) e envia convite por e-mail para quem reservou;
+ *   - envia o TICKET da reserva em PDF para quem reservou e para o LabMaker.
+ *
+ * O projeto tem 3 arquivos: ReservasLabMaker.gs, Impressos.gs e Automacao.gs.
  */
 
 const AGENDA_ID = 'labmaker.breves@ifpa.edu.br';
@@ -144,7 +147,26 @@ function doPost(e) {
     cache.put(chaveEmail, String(usosEmail + 1), 21600);
     cache.put('total', String(usosDia + 1), 21600);
 
-    return resposta({ ok: true, id: evento.getId(), encontros: encontros.length });
+    // dados estruturados para os impressos + ticket por e-mail (falhas aqui não desfazem a reserva)
+    const codigo = codigoReserva(evento.getId());
+    const etiquetas = {
+      codigo: codigo, alvo: limpar(d.alvo, 120), servico: limpar(d.servico, 160),
+      nome: limpar(d.nome, 120), vinculo: limpar(d.vinculo, 80), email: d.email,
+    };
+    Object.keys(etiquetas).forEach(function (k) { tentar(function () { evento.setTag(k, etiquetas[k]); }); });
+    tentar(function () {
+      enviarTicket({
+        codigo: codigo, alvo: etiquetas.alvo, servico: etiquetas.servico, nome: etiquetas.nome,
+        vinculo: etiquetas.vinculo, email: d.email, inicio: primeiro, fim: new Date(encontros[0] + duracao),
+        encontros: encontros.length,
+        repeticao: dias.length
+          ? 'Semanal: ' + dias.map(function (i) { return IMP_SEMANA_LONGA[i].replace('-feira', ''); }).join(', ').replace(/, ([^,]*)$/, ' e $1') +
+            ' · até ' + d.ate.split('-').reverse().join('/')
+          : '',
+      });
+    });
+
+    return resposta({ ok: true, id: evento.getId(), encontros: encontros.length, codigo: codigo });
   } catch (err) {
     console.error(err);
     return resposta({ ok: false, motivo: 'erro-interno' });
@@ -161,6 +183,8 @@ function doPost(e) {
  */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.acao === 'imprimir') return paginaDeImpressao(p);
+  if (p.acao === 'painel') return paginaPainel();
   if (p.acao !== 'agenda') return resposta({ ok: true, servico: 'reservas' });
 
   const de = new Date(p.de);

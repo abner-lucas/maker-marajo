@@ -36,3 +36,6 @@ Thumbs.db
 .env.test.local
 .env.production.local
 
+
+# prévia local dos impressos
+apps-script/previa/saida/

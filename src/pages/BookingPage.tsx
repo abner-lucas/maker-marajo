@@ -116,6 +116,7 @@ export const BookingPage: React.FC = () => {
   const [diasSemana, setDiasSemana] = useState<number[]>([]);
   const [repetirAte, setRepetirAte] = useState('');
   const [datasOcupadas, setDatasOcupadas] = useState<string[]>([]);
+  const [codigoTicket, setCodigoTicket] = useState('');
 
   useEffect(() => {
     const eqParam = searchParams.get('equipamento');
@@ -230,8 +231,9 @@ export const BookingPage: React.FC = () => {
           site: armadilha,
         }),
       });
-      const dados = (await r.json().catch(() => ({}))) as { ok?: boolean; motivo?: string; datas?: string[] };
+      const dados = (await r.json().catch(() => ({}))) as { ok?: boolean; motivo?: string; datas?: string[]; codigo?: string };
       if (dados.ok) {
+        setCodigoTicket(dados.codigo ?? '');
         setEnvio('ok');
         atualizar();
         return;
@@ -711,8 +713,13 @@ export const BookingPage: React.FC = () => {
                   <div>
                     <p className="font-bold">Reserva registrada na agenda do LabMaker!</p>
                     <p className="text-[13px] text-wb-ink-2 mt-0.5">
-                      Você vai receber o convite no e-mail informado. O horário já aparece como ocupado
-                      na agenda do site.
+                      O ticket da reserva em PDF foi enviado para o e-mail informado
+                      {codigoTicket && (
+                        <>
+                          {' '}(código <span className="font-key font-bold text-wb-ink">{codigoTicket}</span>)
+                        </>
+                      )}
+                      . O horário já aparece como ocupado na agenda do site.
                     </p>
                   </div>
                 </div>
