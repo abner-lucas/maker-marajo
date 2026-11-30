@@ -158,6 +158,16 @@ export const ProjectsPage: React.FC = () => {
                           <Film className="h-3.5 w-3.5" />
                           <span>{showVideo ? 'Ver foto de capa' : 'Assistir vídeo real'}</span>
                         </button>
+                      ) : proj.externalUrl ? (
+                        <a
+                          href={proj.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="wb-btn wb-btn-primary h-11 px-4 text-[13.5px]"
+                        >
+                          <span>{proj.externalUrlLabel || 'Acessar Página'}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
                       ) : (
                         <span />
                       )}
@@ -172,7 +182,17 @@ export const ProjectsPage: React.FC = () => {
                         <span>
                           {proj.category} · {proj.year}
                         </span>
-                        {proj.instagramUrl && (
+                        {proj.externalUrl ? (
+                          <a
+                            href={proj.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1 text-[13px] text-wb-orange hover:underline"
+                          >
+                            <span>{proj.externalUrlLabel || 'Acessar página'}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : proj.instagramUrl ? (
                           <a
                             href={proj.instagramUrl}
                             target="_blank"
@@ -182,7 +202,7 @@ export const ProjectsPage: React.FC = () => {
                             <span>Reel oficial</span>
                             <ExternalLink className="h-3 w-3" />
                           </a>
-                        )}
+                        ) : null}
                       </div>
 
                       <h2 className="mt-1.5 font-brand text-xl sm:text-2xl font-bold text-wb-ink leading-snug">
@@ -267,14 +287,27 @@ export const ProjectsPage: React.FC = () => {
                         ))}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(proj)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-wb-orange hover:underline"
-                      >
-                        <span>Ver Vídeo & Fotos</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+                      <div className="flex flex-wrap items-center gap-4">
+                        {proj.externalUrl && (
+                          <a
+                            href={proj.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-wb-green hover:underline"
+                          >
+                            <span>{proj.externalUrlLabel || 'Acessar Página'}</span>
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(proj)}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-wb-orange hover:underline"
+                        >
+                          <span>{proj.videoSrc ? 'Ver Vídeo & Fotos' : 'Ver Detalhes & Fotos'}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -388,13 +421,26 @@ export const ProjectsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-5 rounded-xl border border-wb-line bg-white p-4 text-[13.5px] space-y-1.5">
-              <p>
-                <strong>Equipe / Autores:</strong> {selectedProject.authors.join(', ')}
-              </p>
-              <p>
-                <strong>Orientação / Coordenação:</strong> {selectedProject.advisor}
-              </p>
+            <div className="mt-5 rounded-xl border border-wb-line bg-white p-4 text-[13.5px] flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <p>
+                  <strong>Equipe / Autores:</strong> {selectedProject.authors.join(', ')}
+                </p>
+                <p>
+                  <strong>Orientação / Coordenação:</strong> {selectedProject.advisor}
+                </p>
+              </div>
+              {selectedProject.externalUrl && (
+                <a
+                  href={selectedProject.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="wb-btn wb-btn-primary h-11 px-5 text-[14px]"
+                >
+                  <span>{selectedProject.externalUrlLabel || 'Acessar Página'}</span>
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
             </div>
           </div>
         </div>

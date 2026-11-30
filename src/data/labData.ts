@@ -74,6 +74,8 @@ export interface MakerProject {
   image: string;
   videoSrc?: string;
   instagramUrl?: string;
+  externalUrl?: string;
+  externalUrlLabel?: string;
   gallery?: string[];
   summary: string;
   impactMarajo: string;
@@ -928,6 +930,43 @@ export const MAKER_PROJECTS: MakerProject[] = [
       { label: 'Impressora Usada', value: 'Elegoo Centauri Carbon' },
       { label: 'Base de Apoio', value: 'MDF Corte Laser' },
       { label: 'Identidade', value: 'Cultura Marajoara' },
+    ],
+  },
+  {
+    id: 'proj-oficina-impressao-3d',
+    title: 'Oficina Prática: Introdução à Impressão 3D — Do Modelo Pronto à Peça na Mão',
+    subtitle:
+      'Buscar modelos prontos (.STL/.3MF), conferir medidas com paquímetro, preparar e personalizar no fatiador e imprimir nas Elegoo Centauri Carbon',
+    status: 'Em Andamento',
+    progress: 90,
+    pillar: 'Ensino',
+    category: 'Oficina Prática & Material Online Interativo',
+    image: IMAGE_ASSETS.real.elegooCentauriCarbon,
+    externalUrl: 'https://abner-lucas.github.io/oficinas/impressao-3d',
+    externalUrlLabel: 'Acessar Página da Oficina',
+    gallery: [
+      IMAGE_ASSETS.real.elegooCentauriCarbon,
+      IMAGE_ASSETS.real.estacaoCadSlicer,
+      IMAGE_ASSETS.real.bancadaCanetas3dAcai,
+      IMAGE_ASSETS.real.canoasMarajoaras3d,
+    ],
+    summary:
+      'Oficina prática de ≈ 2 horas aberta a estudantes do IFPA, servidores e comunidade de Breves, acompanhada de plataforma web interativa própria. Parte do zero sem exigir modelagem CAD: ensina a buscar arquivos .STL e .3MF gratuitos (MakerWorld, Printables, Thingiverse e Thangs), conferir medidas reais com o paquímetro digital, fatiar e gravar o próprio nome em relevo no chaveiro usando o OrcaSlicer/ElegooSlicer e imprimir nas Elegoo Centauri Carbon com vivência em Canetas 3D.',
+    impactMarajo:
+      'Capacita estudantes, servidores e comunidade para usar o laboratório com autonomia, oferecendo simulador online de fatiador, dicionário de busca 3D, guia de modelagem e material de apoio A4 imprimível.',
+    authors: ['Prof. Ábner Lucas (@abner.luks)', 'Laboratório IFPA MAKER Marajó'],
+    advisor: 'Coordenação IFPA MAKER — Campus Breves',
+    equipmentsUsed: [
+      'Impressoras 3D ELEGOO Centauri Carbon',
+      'Estação Monitor Curvo (OrcaSlicer / ElegooSlicer)',
+      'Canetas 3D',
+      'Paquímetro Digital',
+    ],
+    year: '2026',
+    metrics: [
+      { label: 'Duração & Público', value: '≈ 2 h · Aberta a todos' },
+      { label: 'Você Leva', value: 'Chaveiro com seu nome' },
+      { label: 'Portal da Oficina', value: 'Simulador + Guia A4' },
     ],
   },
   {
