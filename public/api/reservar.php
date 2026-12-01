@@ -12,6 +12,8 @@ require __DIR__ . '/config.php';
 // conta só reservas criadas: tentativas recusadas (conflito, erro) não gastam o limite.
 // shortcut: o campus inteiro pode sair pelo mesmo IP; aumente se reservas legítimas forem barradas
 const MAX_POR_IP_HORA = 15;
+// teto de tentativas (inclusive recusadas), para não esgotar a cota diária do Apps Script
+const MAX_TENTATIVAS_HORA = 40;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -42,11 +44,15 @@ $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'desconheci
 $ip = trim(explode(',', $ip)[0]);
 $arq = sys_get_temp_dir() . '/labmaker-reservas-' . md5($ip) . '.json';
 $agora = time();
-$envios = is_file($arq) ? (json_decode((string) file_get_contents($arq), true) ?: []) : [];
-$envios = array_values(array_filter($envios, fn($t) => $t > $agora - 3600));
-if (count($envios) >= MAX_POR_IP_HORA) {
+$reg = is_file($arq) ? (json_decode((string) file_get_contents($arq), true) ?: []) : [];
+$recentes = fn($l) => array_values(array_filter((array) $l, fn($t) => is_int($t) && $t > $agora - 3600));
+$envios = $recentes($reg['ok'] ?? []);
+$tentativas = $recentes($reg['tent'] ?? []);
+if (count($envios) >= MAX_POR_IP_HORA || count($tentativas) >= MAX_TENTATIVAS_HORA) {
     responder(429, ['ok' => false, 'motivo' => 'limite']);
 }
+$tentativas[] = $agora;
+@file_put_contents($arq, json_encode(['ok' => $envios, 'tent' => $tentativas]), LOCK_EX);
 
 $entrada = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($entrada)) {
@@ -70,7 +76,7 @@ if (!is_array($json)) {
 
 if (!empty($json['ok'])) {
     $envios[] = $agora;
-    @file_put_contents($arq, json_encode($envios), LOCK_EX);
+    @file_put_contents($arq, json_encode(['ok' => $envios, 'tent' => $tentativas]), LOCK_EX);
     // a agenda pública muda: descarta o cache do leitor para o site mostrar já
     @unlink(sys_get_temp_dir() . '/labmaker-agenda-' . md5('labmaker.breves@ifpa.edu.br') . '.json');
 }
