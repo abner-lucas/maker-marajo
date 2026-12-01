@@ -87,9 +87,12 @@ const ehServicoListado = (t: string | null) => !!t && LAB_SERVICES.some((s) => s
 
 export const BookingPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const [selectedEquipment, setSelectedEquipment] = useState<string>(
-    searchParams.get('equipamento') || SALA.slug
-  );
+  // várias opções podem ser reservadas juntas no mesmo horário
+  const [selecionados, setSelecionados] = useState<string[]>([searchParams.get('equipamento') || SALA.slug]);
+  const alternarAlvo = (slug: string) =>
+    setSelecionados((atual) =>
+      atual.includes(slug) ? (atual.length > 1 ? atual.filter((x) => x !== slug) : atual) : [...atual, slug]
+    );
   const [selectedService, setSelectedService] = useState<string>(() => {
     const p = searchParams.get('servico');
     return p ? (ehServicoListado(p) ? p : OUTRA) : LAB_SERVICES[0].title;
@@ -121,7 +124,7 @@ export const BookingPage: React.FC = () => {
   useEffect(() => {
     const eqParam = searchParams.get('equipamento');
     const srvParam = searchParams.get('servico');
-    if (eqParam) setSelectedEquipment(eqParam);
+    if (eqParam) setSelecionados([eqParam]);
     if (srvParam) {
       if (ehServicoListado(srvParam)) setSelectedService(srvParam);
       else {
@@ -131,8 +134,12 @@ export const BookingPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  const currentEq = ALVOS.find((e) => e.slug === selectedEquipment) || SALA;
-  const formatos = currentEq.fileFormats.length ? ` (${currentEq.fileFormats.join(', ')})` : '';
+  const escolhidos = ALVOS.filter((e) => selecionados.includes(e.slug));
+  const currentEq = escolhidos[0] || SALA;
+  // nome completo se for uma opção só; nomes curtos juntos se forem várias
+  const nomeAlvo = escolhidos.length > 1 ? escolhidos.map((e) => e.shortName).join(' + ') : currentEq.name;
+  const formatosLista = [...new Set(escolhidos.flatMap((e) => e.fileFormats))];
+  const formatos = formatosLista.length ? ` (${formatosLista.join(', ')})` : '';
 
   // Intervalo escolhido no fuso de Belém (UTC-3, sem horário de verão)
   const inicioEm = new Date(`${bookingDate}T${horaInicio}:00-03:00`);
@@ -187,9 +194,9 @@ export const BookingPage: React.FC = () => {
       'BEGIN:VEVENT',
       `DTSTART;TZID=America/Belem:${cleanDate}T${hhmmss(horaInicio)}`,
       `DTEND;TZID=America/Belem:${cleanDate}T${hhmmss(horaFim)}`,
-      `SUMMARY:[LabMaker] Reserva: ${currentEq.shortName}`,
+      `SUMMARY:[LabMaker] Reserva: ${escolhidos.map((e) => e.shortName).join(' + ')}`,
       `ORGANIZER:mailto:${GOOGLE_CALENDAR_CONFIG.calendarId}`,
-      `DESCRIPTION:Equipamento: ${currentEq.name}\\nServiço: ${finalidade}\\nPerfil: ${userProfile}\\nProjeto: ${projectDesc}`,
+      `DESCRIPTION:Equipamento: ${nomeAlvo}\\nServiço: ${finalidade}\\nPerfil: ${userProfile}\\nProjeto: ${projectDesc}`,
       `LOCATION:${GOOGLE_CALENDAR_CONFIG.campusLocation}`,
       'END:VEVENT',
       'END:VCALENDAR',
@@ -217,7 +224,7 @@ export const BookingPage: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          alvo: currentEq.name,
+          alvo: nomeAlvo,
           servico: finalidade,
           nome: userName,
           email: userEmail,
@@ -295,16 +302,17 @@ export const BookingPage: React.FC = () => {
                 1. Selecione o Equipamento ou Bancada
               </label>
               <p className="text-[13.5px] text-wb-ink-3 mt-0.5">
-                Reserve a sala de aula inteira ou uma estação específica:
+                Reserve a sala de aula inteira, uma estação ou várias juntas (toque para marcar e desmarcar):
               </p>
               <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {ALVOS.map((eq) => {
-                  const active = selectedEquipment === eq.slug;
+                  const active = selecionados.includes(eq.slug);
                   return (
                     <button
                       key={eq.id}
                       type="button"
-                      onClick={() => setSelectedEquipment(eq.slug)}
+                      aria-pressed={active}
+                      onClick={() => alternarAlvo(eq.slug)}
                       className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all ${
                         active
                           ? 'border-wb-ink bg-wb-ink text-white shadow-md'
@@ -767,7 +775,7 @@ export const BookingPage: React.FC = () => {
                     IFPA Breves
                   </span>
                 </div>
-                <h2 className="mt-2 font-brand text-xl font-bold">{currentEq.name}</h2>
+                <h2 className="mt-2 font-brand text-xl font-bold">{nomeAlvo}</h2>
               </div>
 
               <div className="p-6 space-y-4">
@@ -796,11 +804,11 @@ export const BookingPage: React.FC = () => {
                       {finalidade || '—'}
                     </span>
                   </div>
-                  {currentEq.fileFormats.length > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-wb-ink-3">Formatos Aceitos:</span>
-                      <span className="font-key font-bold text-wb-green">
-                        {currentEq.fileFormats.join(', ')}
+                  {formatosLista.length > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-wb-ink-3 shrink-0">Formatos Aceitos:</span>
+                      <span className="font-key font-bold text-wb-green text-right">
+                        {formatosLista.join(', ')}
                       </span>
                     </div>
                   )}
