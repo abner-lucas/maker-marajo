@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/config.php';
 
-const MAX_POR_IP_HORA = 6;
+// conta só reservas criadas: tentativas recusadas (conflito, erro) não gastam o limite.
+// shortcut: o campus inteiro pode sair pelo mesmo IP; aumente se reservas legítimas forem barradas
+const MAX_POR_IP_HORA = 15;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -66,10 +68,9 @@ if (!is_array($json)) {
     responder(502, ['ok' => false, 'motivo' => 'falha-google']);
 }
 
-$envios[] = $agora;
-@file_put_contents($arq, json_encode($envios), LOCK_EX);
-
 if (!empty($json['ok'])) {
+    $envios[] = $agora;
+    @file_put_contents($arq, json_encode($envios), LOCK_EX);
     // a agenda pública muda: descarta o cache do leitor para o site mostrar já
     @unlink(sys_get_temp_dir() . '/labmaker-agenda-' . md5('labmaker.breves@ifpa.edu.br') . '.json');
 }

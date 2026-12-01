@@ -566,12 +566,12 @@ export const BookingPage: React.FC = () => {
               {/* Situação do horário na agenda do LabMaker (ao vivo) */}
               <div role="status" aria-live="polite" className="mt-4 text-[13.5px]">
                 {!horarioValido ? (
-                  <p className="rounded-xl bg-wb-red/10 px-4 py-3 font-semibold text-wb-red">
+                  <p className="rounded-xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] px-4 py-3 font-semibold text-wb-red">
                     Escolha um horário entre 07:00 e 21:00, com o término depois do início.
                   </p>
                 ) : aoVivo ? (
                   choques.length ? (
-                    <div className="rounded-xl bg-wb-red/10 px-4 py-3 text-wb-ink">
+                    <div className="rounded-xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] px-4 py-3 text-wb-ink">
                       <p className="font-bold text-wb-red">Já há algo na agenda do LabMaker nesse horário:</p>
                       <ul className="mt-1 space-y-0.5">
                         {choques.slice(0, 4).map((c) => (
@@ -589,7 +589,7 @@ export const BookingPage: React.FC = () => {
                       </p>
                     </div>
                   ) : (
-                    <p className="rounded-xl bg-wb-green/10 px-4 py-3 font-semibold text-wb-green">
+                    <p className="rounded-xl bg-[color-mix(in_srgb,var(--wb-green)_10%,transparent)] px-4 py-3 font-semibold text-wb-green">
                       {repetir && ocorrencias.length > 1
                         ? `Horário livre em todos os ${ocorrencias.length} encontros (agenda atualizada ao vivo).`
                         : 'Horário livre na agenda do LabMaker (atualizada ao vivo).'}
@@ -718,7 +718,7 @@ export const BookingPage: React.FC = () => {
 
             <div role="status" aria-live="polite">
               {envio === 'ok' && (
-                <div className="rounded-2xl border border-wb-green bg-wb-green/10 p-4 text-[14px] text-wb-ink flex items-start gap-3">
+                <div className="rounded-2xl border border-wb-green bg-[color-mix(in_srgb,var(--wb-green)_10%,transparent)] p-4 text-[14px] text-wb-ink flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-wb-green shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Reserva registrada na agenda do LabMaker!</p>
@@ -735,19 +735,19 @@ export const BookingPage: React.FC = () => {
                 </div>
               )}
               {envio === 'conflito' && (
-                <p className="rounded-2xl bg-wb-red/10 p-4 text-[14px] font-semibold text-wb-red">
+                <p className="rounded-2xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] p-4 text-[14px] font-semibold text-wb-red">
                   {datasOcupadas.length
                     ? `Horário já ocupado em: ${datasOcupadas.map(dataBR).join(', ')}. Ajuste e envie de novo.`
                     : 'Esse horário acabou de ser ocupado. Escolha outro e envie de novo.'}
                 </p>
               )}
               {envio === 'limite' && (
-                <p className="rounded-2xl bg-wb-red/10 p-4 text-[14px] font-semibold text-wb-red">
-                  Muitas reservas seguidas. Tente novamente mais tarde.
+                <p className="rounded-2xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] p-4 text-[14px] font-semibold text-wb-red">
+                  Muitas reservas feitas desta rede na última hora. Aguarde um pouco e tente de novo, ou escreva para {GOOGLE_CALENDAR_CONFIG.calendarId}.
                 </p>
               )}
               {(envio === 'falha' || envio === 'indisponivel') && (
-                <p className="rounded-2xl bg-wb-red/10 p-4 text-[14px] text-wb-ink">
+                <p className="rounded-2xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] p-4 text-[14px] text-wb-ink">
                   {envio === 'indisponivel'
                     ? 'As reservas pelo site estão sendo ativadas.'
                     : 'Não foi possível registrar a reserva agora.'}{' '}
