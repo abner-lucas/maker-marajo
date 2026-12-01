@@ -17,8 +17,33 @@ export const ROTULO_ESPECIAL: Record<DataEspecial, string> = {
   comemorativa: 'Data comemorativa',
 };
 
+/** Tipos de reserva: cada um com a sua cor no calendário (o título do evento começa com o nome) */
+export const TIPOS_RESERVA = [
+  { nome: 'Aula', bg: 'bg-[color-mix(in_srgb,var(--wb-blue)_15%,transparent)]', text: 'text-wb-blue', barra: 'border-wb-blue' },
+  { nome: 'Oficina', bg: 'bg-[color-mix(in_srgb,var(--wb-orange)_15%,transparent)]', text: 'text-wb-orange', barra: 'border-wb-orange' },
+  { nome: 'Visita', bg: 'bg-[color-mix(in_srgb,var(--wb-green)_15%,transparent)]', text: 'text-wb-green', barra: 'border-wb-green' },
+  { nome: 'Pesquisa / TCC', bg: 'bg-[color-mix(in_srgb,var(--wb-purple)_15%,transparent)]', text: 'text-wb-purple', barra: 'border-wb-purple' },
+  { nome: 'Extensão', bg: 'bg-[color-mix(in_srgb,var(--wb-teal)_15%,transparent)]', text: 'text-wb-teal', barra: 'border-wb-teal' },
+  { nome: 'Produção', bg: 'bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)]', text: 'text-wb-ink', barra: 'border-wb-ink' },
+  { nome: 'Evento / Competição', bg: 'bg-[color-mix(in_srgb,var(--wb-red)_15%,transparent)]', text: 'text-wb-red', barra: 'border-wb-red' },
+  { nome: 'Reunião', bg: 'bg-[color-mix(in_srgb,var(--wb-yellow)_25%,transparent)]', text: 'text-wb-ink', barra: 'border-wb-yellow' },
+  { nome: 'Manutenção', bg: 'bg-wb-bench', text: 'text-wb-ink-2', barra: 'border-wb-ink-3' },
+] as const;
+const TIPO_PADRAO = { nome: 'Reserva', bg: 'bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)]', text: 'text-wb-ink', barra: 'border-wb-ink-3' };
+export const estiloTipo = (nome?: string) => TIPOS_RESERVA.find((t) => t.nome === nome) ?? TIPO_PADRAO;
+
+/** "Aula: Sala de aula" → ['Aula', 'Sala de aula']; títulos antigos "Reserva LabMaker: X" → ['Reserva', 'X'] */
+function separarTipo(titulo: string): [string | undefined, string] {
+  const m = titulo.match(/^([^:]{2,30}):\s+(.+)$/);
+  if (!m) return [undefined, titulo];
+  if (m[1] === 'Reserva LabMaker' || m[1] === 'Reserva') return ['Reserva', m[2]];
+  return TIPOS_RESERVA.some((t) => t.nome === m[1]) ? [m[1], m[2]] : [undefined, titulo];
+}
+
 export interface EventoAgenda {
   id: string;
+  /** Tipo da reserva (Aula, Oficina, Visita…), tirado do começo do título */
+  categoria?: string;
   /** Preenchido só para feriados, pontos facultativos e datas comemorativas */
   especial?: DataEspecial;
   titulo: string;
@@ -78,7 +103,8 @@ export function useAgendaAoVivo() {
           setEventos(
             dados.eventos.map((e) => ({
               id: e.id,
-              titulo: e.titulo,
+              categoria: separarTipo(e.titulo)[0],
+              titulo: separarTipo(e.titulo)[1],
               local: e.local,
               inicio: new Date(e.inicio),
               fim: new Date(e.fim),

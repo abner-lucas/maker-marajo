@@ -53,7 +53,7 @@ if (!is_array($entrada)) {
 
 // Repassa só os campos esperados, com tamanho limitado
 // dias = dias da semana da repetição ("3,4" = qua e qui); ate = último dia (AAAA-MM-DD)
-$campos = ['alvo', 'servico', 'nome', 'email', 'vinculo', 'descricao', 'inicio', 'fim', 'dias', 'ate', 'site'];
+$campos = ['alvo', 'servico', 'nome', 'email', 'vinculo', 'descricao', 'inicio', 'fim', 'dias', 'ate', 'tipo', 'site'];
 $dados = [];
 foreach ($campos as $c) {
     $dados[$c] = mb_substr(trim((string) ($entrada[$c] ?? '')), 0, $c === 'descricao' ? 1500 : 200);

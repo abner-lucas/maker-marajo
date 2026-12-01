@@ -32,6 +32,7 @@ const MAX_POR_EMAIL_DIA = 3; // proteção contra abuso
 const MAX_POR_DIA = 60;
 const FUSO_MS = -3 * 3600000; // Belém (UTC-3, sem horário de verão)
 const DIA_MS = 86400000;
+const TIPOS_RESERVA = ['Aula', 'Oficina', 'Visita', 'Pesquisa / TCC', 'Extensão', 'Produção', 'Evento / Competição', 'Reunião', 'Manutenção'];
 const NOMES_DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 function doPost(e) {
@@ -100,7 +101,9 @@ function doPost(e) {
     });
     if (ocupadas.length) return resposta({ ok: false, motivo: 'conflito', datas: ocupadas });
 
-    const titulo = 'Reserva LabMaker: ' + limpar(d.alvo, 80);
+    // título público: "Tipo: espaço" (o site usa o tipo para a cor no calendário)
+    const tipo = TIPOS_RESERVA.indexOf(d.tipo) >= 0 ? d.tipo : 'Reserva';
+    const titulo = tipo + ': ' + limpar(d.alvo, 80);
     const linhas = [
       'Reserva feita pelo site makermarajo.com',
       '',
@@ -150,7 +153,7 @@ function doPost(e) {
     // dados estruturados para os impressos + ticket por e-mail (falhas aqui não desfazem a reserva)
     const codigo = codigoReserva(evento.getId());
     const etiquetas = {
-      codigo: codigo, alvo: limpar(d.alvo, 120), servico: limpar(d.servico, 160),
+      codigo: codigo, alvo: limpar(d.alvo, 120), servico: limpar(d.servico, 160), tipo: tipo,
       nome: limpar(d.nome, 120), vinculo: limpar(d.vinculo, 80), email: d.email,
     };
     Object.keys(etiquetas).forEach(function (k) { tentar(function () { evento.setTag(k, etiquetas[k]); }); });
@@ -222,7 +225,10 @@ function doGet(e) {
 /** Título que pode aparecer no site, sem dados pessoais */
 function tituloPublico(ev) {
   const t = String(ev.getTitle() || '').trim();
-  if (t.indexOf('Reserva LabMaker: ') === 0) return t; // criado por este script: só espaço/equipamento
+  if (t.indexOf('Reserva LabMaker: ') === 0) return t; // reservas antigas deste script
+  let doSite = false; // criado por este script: o título só tem tipo e espaço, sem dados pessoais
+  tentar(function () { doSite = !!ev.getTag('codigo'); });
+  if (doSite) return t;
   let privado = false;
   tentar(function () { privado = ev.getVisibility() !== CalendarApp.Visibility.DEFAULT && ev.getVisibility() !== CalendarApp.Visibility.PUBLIC; });
   if (privado || !t) return 'Ocupado';

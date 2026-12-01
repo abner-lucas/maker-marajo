@@ -47,7 +47,7 @@ function lerReservas(de, ate) {
       inicio: ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime(),
       fim: ev.isAllDayEvent() ? ev.getAllDayEndDate() : ev.getEndTime(),
       diaInteiro: ev.isAllDayEvent(),
-      alvo: tag('alvo') || campo('Espaço / equipamento') || titulo.replace(/^Reserva LabMaker:\s*/, ''),
+      alvo: tag('alvo') || campo('Espaço / equipamento') || titulo.replace(/^[^:]{2,30}:\s*/, ''),
       servico: tag('servico') || campo('Finalidade') || (titulo.indexOf('Reserva LabMaker:') === 0 ? '' : titulo),
       nome: tag('nome') || (sm ? sm[1] : solicitante),
       vinculo: tag('vinculo') || (sm ? sm[2] : ''),

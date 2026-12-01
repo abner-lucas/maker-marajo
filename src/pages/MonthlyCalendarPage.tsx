@@ -11,7 +11,7 @@ import {
   MapPin,
   User,
 } from 'lucide-react';
-import { CalendarActivity, GOOGLE_CALENDAR_CONFIG } from '../data/labData';
+import { CalendarActivity, EQUIPMENTS, GOOGLE_CALENDAR_CONFIG } from '../data/labData';
 import { WordRise } from '../components/BrandLogo';
 import {
   chaveDia,
@@ -22,24 +22,33 @@ import {
   datasEspeciaisDoDia,
   eventosDoDia,
   type EventoAgenda,
+  estiloTipo,
   faixaHorario,
+  TIPOS_RESERVA,
   useAgendaAoVivo,
 } from '../lib/agenda';
 
 const TYPE_COLORS: Record<CalendarActivity['type'], { bg: string; text: string; dot: string }> = {
-  Oficina: { bg: 'bg-wb-orange/15', text: 'text-wb-orange', dot: '#FF6B35' },
-  'Agendamento Bancada': { bg: 'bg-wb-blue/15', text: 'text-wb-blue', dot: '#0092D6' },
-  'Pesquisa & TCC': { bg: 'bg-wb-purple/15', text: 'text-wb-purple', dot: '#70388E' },
-  'Extensão Escolar': { bg: 'bg-wb-green/15', text: 'text-wb-green', dot: '#23963C' },
-  Makeathon: { bg: 'bg-wb-red/15', text: 'text-wb-red', dot: '#E5484D' },
+  Oficina: { bg: 'bg-[color-mix(in_srgb,var(--wb-orange)_15%,transparent)]', text: 'text-wb-orange', dot: '#FF6B35' },
+  'Agendamento Bancada': { bg: 'bg-[color-mix(in_srgb,var(--wb-blue)_15%,transparent)]', text: 'text-wb-blue', dot: '#0092D6' },
+  'Pesquisa & TCC': { bg: 'bg-[color-mix(in_srgb,var(--wb-purple)_15%,transparent)]', text: 'text-wb-purple', dot: '#70388E' },
+  'Extensão Escolar': { bg: 'bg-[color-mix(in_srgb,var(--wb-green)_15%,transparent)]', text: 'text-wb-green', dot: '#23963C' },
+  Makeathon: { bg: 'bg-[color-mix(in_srgb,var(--wb-red)_15%,transparent)]', text: 'text-wb-red', dot: '#E5484D' },
 };
-const ESTILO_AO_VIVO = { bg: 'bg-wb-ink/[0.07]', text: 'text-wb-ink', dot: '#16130f' };
-const estilo = (e: EventoAgenda) => (e.tipo ? TYPE_COLORS[e.tipo] : ESTILO_AO_VIVO);
+const ESTILO_AO_VIVO = { bg: 'bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)]', text: 'text-wb-ink', dot: '#16130f' };
+const estilo = (e: EventoAgenda) => (e.tipo ? TYPE_COLORS[e.tipo] : e.categoria ? estiloTipo(e.categoria) : ESTILO_AO_VIVO);
+/** Nome curto do espaço/equipamento para caber no quadrinho do dia */
+const curto = (t: string) =>
+  t
+    .replace(/^Reserva LabMaker:\s*/, '')
+    .split(' + ')
+    .map((p) => EQUIPMENTS.find((e) => e.name === p)?.shortName ?? p.replace(/\s*\([^)]*\)/g, '').replace(/ do LabMaker$/, ''))
+    .join(' + ');
 
 /** Cores das datas especiais (feriado = vermelho, ponto facultativo = laranja, comemorativa = discreta) */
 const ESTILO_ESPECIAL: Record<DataEspecial, { celula: string; texto: string; ponto: string }> = {
-  feriado: { celula: 'bg-wb-red/[0.06]', texto: 'text-wb-red', ponto: 'bg-wb-red' },
-  'ponto-facultativo': { celula: 'bg-wb-orange/[0.06]', texto: 'text-wb-orange', ponto: 'bg-wb-orange' },
+  feriado: { celula: 'bg-[color-mix(in_srgb,var(--wb-red)_6%,transparent)]', texto: 'text-wb-red', ponto: 'bg-wb-red' },
+  'ponto-facultativo': { celula: 'bg-[color-mix(in_srgb,var(--wb-orange)_6%,transparent)]', texto: 'text-wb-orange', ponto: 'bg-wb-orange' },
   comemorativa: { celula: '', texto: 'text-wb-ink-3', ponto: 'bg-wb-ink-3' },
 };
 
@@ -212,7 +221,7 @@ export const MonthlyCalendarPage: React.FC = () => {
           {viewMode === 'grid' && (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-7 items-start">
               <div className="wb-panel overflow-hidden">
-                <div className="flex items-center justify-between gap-3 border-b border-wb-line bg-wb-bench/70 px-4 py-4 sm:px-6">
+                <div className="flex items-center justify-between gap-3 border-b border-wb-line bg-[color-mix(in_srgb,var(--wb-bench)_70%,transparent)] px-4 py-4 sm:px-6">
                   <div>
                     <span className="rotulo">
                       <span aria-hidden="true" className="marajo-glifo text-wb-orange" />
@@ -228,7 +237,7 @@ export const MonthlyCalendarPage: React.FC = () => {
                       type="button"
                       onClick={irParaHoje}
                       className={`h-10 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
-                        noMesAtual ? 'text-wb-ink-2 hover:bg-wb-bench' : 'bg-wb-orange text-white hover:bg-wb-orange/90'
+                        noMesAtual ? 'text-wb-ink-2 hover:bg-wb-bench' : 'bg-wb-orange text-white hover:bg-[color-mix(in_srgb,var(--wb-orange)_90%,transparent)]'
                       }`}
                     >
                       Hoje
@@ -252,7 +261,7 @@ export const MonthlyCalendarPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-7 border-b border-wb-line bg-wb-bench/40 text-center font-key text-[11.5px] font-bold text-wb-ink-3">
+                <div className="grid grid-cols-7 border-b border-wb-line bg-[color-mix(in_srgb,var(--wb-bench)_40%,transparent)] text-center font-key text-[11.5px] font-bold text-wb-ink-3">
                   {WEEKDAYS.map((wd) => (
                     <div key={wd} className="py-2.5 border-r last:border-r-0 border-wb-line">
                       {wd}
@@ -262,7 +271,7 @@ export const MonthlyCalendarPage: React.FC = () => {
 
                 <div className="grid grid-cols-7 auto-rows-[minmax(96px,auto)] divide-x divide-y divide-wb-line sm:auto-rows-[minmax(108px,auto)]">
                   {Array.from({ length: primeiroDiaSemana }).map((_, i) => (
-                    <div key={`v${i}`} className="bg-wb-bench/10" aria-hidden="true" />
+                    <div key={`v${i}`} className="bg-[color-mix(in_srgb,var(--wb-bench)_10%,transparent)]" aria-hidden="true" />
                   ))}
                   {Array.from({ length: diasNoMes }, (_, i) => i + 1).map((day) => {
                     const chave = chaveDoDia(day);
@@ -277,8 +286,8 @@ export const MonthlyCalendarPage: React.FC = () => {
                           principal
                             ? ESTILO_ESPECIAL[principal.especial!].celula
                             : dayActs.length > 0
-                              ? 'bg-white hover:bg-wb-bench/40'
-                              : 'bg-wb-bench/15'
+                              ? 'bg-white hover:bg-[color-mix(in_srgb,var(--wb-bench)_40%,transparent)]'
+                              : 'bg-[color-mix(in_srgb,var(--wb-bench)_15%,transparent)]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -317,14 +326,22 @@ export const MonthlyCalendarPage: React.FC = () => {
                                 key={act.id}
                                 type="button"
                                 onClick={() => setSelecionadoId(act.id)}
-                                className={`w-full min-w-0 text-left rounded-lg p-1 text-[10.5px] font-bold leading-tight transition-all sm:p-1.5 sm:text-[11px] ${st.bg} ${st.text} ${
-                                  isSelected ? 'ring-2 ring-wb-ink shadow-sm' : 'hover:opacity-85'
-                                }`}
+                                title={`${act.categoria ? act.categoria + ': ' : ''}${act.titulo}`}
+                                className={`w-full min-w-0 text-left rounded-md border-l-[3px] px-1 py-0.5 leading-tight transition-all sm:px-1.5 ${st.bg} ${
+                                  'barra' in st ? st.barra : 'border-transparent'
+                                } ${isSelected ? 'ring-2 ring-wb-ink shadow-sm' : 'hover:opacity-85'}`}
                               >
-                                <div className="font-key text-[9.5px] opacity-80">
-                                  {act.diaInteiro ? 'Dia todo' : faixaHorario(act).split(' – ')[0]}
+                                <div className={`truncate text-[10.5px] font-bold sm:text-[11px] ${st.text}`}>
+                                  <span className="font-key text-[9.5px] font-semibold opacity-80">
+                                    {act.diaInteiro ? 'Dia todo' : faixaHorario(act).split(' – ')[0]}
+                                  </span>{' '}
+                                  {act.categoria ?? curto(act.titulo)}
                                 </div>
-                                <div className="mt-0.5 line-clamp-2 break-words">{act.titulo}</div>
+                                {act.categoria && (
+                                  <div className="truncate text-[10px] font-medium text-wb-ink-2 sm:text-[10.5px]">
+                                    {curto(act.titulo)}
+                                  </div>
+                                )}
                               </button>
                             );
                           })}
@@ -338,11 +355,13 @@ export const MonthlyCalendarPage: React.FC = () => {
                 </div>
 
                 {/* Legenda */}
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-wb-line bg-wb-bench/40 px-4 py-3 text-[12px] font-semibold text-wb-ink-2 sm:px-6">
-                  <span className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-wb-ink/[0.3]" />
-                    Atividade / reserva
-                  </span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-wb-line bg-[color-mix(in_srgb,var(--wb-bench)_40%,transparent)] px-4 py-3 text-[12px] font-semibold text-wb-ink-2 sm:px-6">
+                  {TIPOS_RESERVA.map((t) => (
+                    <span key={t.nome} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm border-l-[3px] ${t.bg} ${t.barra}`} />
+                      {t.nome}
+                    </span>
+                  ))}
                   {(['feriado', 'ponto-facultativo'] as const).map((t) => (
                     <span key={t} className="flex items-center gap-1.5">
                       <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${ESTILO_ESPECIAL[t].ponto}`} />
@@ -374,11 +393,11 @@ export const MonthlyCalendarPage: React.FC = () => {
                 {selecionado ? (
                   <>
                     <div>
-                      {selecionado.tipo && (
+                      {(selecionado.tipo || selecionado.categoria) && (
                         <span
                           className={`inline-flex rounded-full px-3 py-1 font-key text-[11px] font-bold ${estilo(selecionado).bg} ${estilo(selecionado).text}`}
                         >
-                          {selecionado.tipo}
+                          {selecionado.tipo ?? selecionado.categoria}
                         </span>
                       )}
                       <h3 className="mt-3 font-brand text-xl font-bold text-wb-ink leading-snug">{selecionado.titulo}</h3>
@@ -417,7 +436,7 @@ export const MonthlyCalendarPage: React.FC = () => {
                     {selecionado.vagas && (
                       <div className="flex items-center justify-between text-[13px] font-bold">
                         <span className="text-wb-ink-2">Vagas Disponíveis:</span>
-                        <span className="rounded-full bg-wb-green/15 px-3 py-1 font-key text-wb-green">
+                        <span className="rounded-full bg-[color-mix(in_srgb,var(--wb-green)_15%,transparent)] px-3 py-1 font-key text-wb-green">
                           {selecionado.vagas.livres} / {selecionado.vagas.total} vagas
                         </span>
                       </div>
@@ -496,9 +515,9 @@ export const MonthlyCalendarPage: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          {act.tipo && (
+                          {(act.tipo || act.categoria) && (
                             <span className={`rounded-full px-2.5 py-0.5 font-key text-[10.5px] font-bold ${st.bg} ${st.text}`}>
-                              {act.tipo}
+                              {act.tipo ?? act.categoria}
                             </span>
                           )}
                           <span className="wb-key text-[11px]">{faixaHorario(act)}</span>

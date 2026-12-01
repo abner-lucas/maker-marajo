@@ -11,7 +11,7 @@ import {
   User,
   Wrench,
 } from 'lucide-react';
-import { EQUIPMENTS, GOOGLE_CALENDAR_CONFIG, IMAGE_ASSETS, LAB_SERVICES } from '../data/labData';
+import { EQUIPMENTS, GOOGLE_CALENDAR_CONFIG, IMAGE_ASSETS } from '../data/labData';
 import {
   chaveDia,
   conflitos,
@@ -19,6 +19,7 @@ import {
   datasEspeciaisDoDia,
   faixaHorario,
   ROTULO_ESPECIAL,
+  TIPOS_RESERVA,
   useAgendaAoVivo,
 } from '../lib/agenda';
 import { WordRise } from '../components/BrandLogo';
@@ -83,7 +84,7 @@ const dataBR = (d: string) => d.split('-').reverse().join('/');
 
 /** Opção do seletor que libera um campo para digitar a finalidade */
 const OUTRA = 'Outra finalidade';
-const ehServicoListado = (t: string | null) => !!t && LAB_SERVICES.some((s) => s.title === t);
+const ehServicoListado = (t: string | null) => !!t && TIPOS_RESERVA.some((s) => s.nome === t);
 
 export const BookingPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -95,7 +96,7 @@ export const BookingPage: React.FC = () => {
     );
   const [selectedService, setSelectedService] = useState<string>(() => {
     const p = searchParams.get('servico');
-    return p ? (ehServicoListado(p) ? p : OUTRA) : LAB_SERVICES[0].title;
+    return p ? (ehServicoListado(p) ? p : OUTRA) : TIPOS_RESERVA[0].nome;
   });
   const [outraFinalidade, setOutraFinalidade] = useState<string>(() => {
     const p = searchParams.get('servico');
@@ -226,6 +227,7 @@ export const BookingPage: React.FC = () => {
         body: JSON.stringify({
           alvo: nomeAlvo,
           servico: finalidade,
+          tipo: selectedService === OUTRA ? '' : selectedService,
           nome: userName,
           email: userEmail,
           vinculo: userProfile,
@@ -370,19 +372,19 @@ export const BookingPage: React.FC = () => {
 
                 <div>
                   <span className="block text-[13px] font-bold text-wb-ink-2 mb-1.5">
-                    Finalidade / Serviço:
+                    Tipo de reserva:
                   </span>
                   <select
                     value={selectedService}
                     onChange={(e) => setSelectedService(e.target.value)}
                     className="w-full rounded-xl border border-wb-line bg-white px-4 py-2.5 text-[14px] font-semibold text-wb-ink focus:border-wb-orange focus:outline-none"
                   >
-                    {LAB_SERVICES.map((s) => (
-                      <option key={s.id} value={s.title}>
-                        {s.title}
+                    {TIPOS_RESERVA.map((t) => (
+                      <option key={t.nome} value={t.nome}>
+                        {t.nome}
                       </option>
                     ))}
-                    <option value={OUTRA}>Outra finalidade (digitar)</option>
+                    <option value={OUTRA}>Outro (digitar)</option>
                   </select>
                   {selectedService === OUTRA && (
                     <input
