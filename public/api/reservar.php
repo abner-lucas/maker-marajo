@@ -44,15 +44,34 @@ $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'desconheci
 $ip = trim(explode(',', $ip)[0]);
 $arq = sys_get_temp_dir() . '/labmaker-reservas-' . md5($ip) . '.json';
 $agora = time();
-$reg = is_file($arq) ? (json_decode((string) file_get_contents($arq), true) ?: []) : [];
-$recentes = fn($l) => array_values(array_filter((array) $l, fn($t) => is_int($t) && $t > $agora - 3600));
-$envios = $recentes($reg['ok'] ?? []);
-$tentativas = $recentes($reg['tent'] ?? []);
-if (count($envios) >= MAX_POR_IP_HORA || count($tentativas) >= MAX_TENTATIVAS_HORA) {
+
+/**
+ * Lê, confere e grava o contador numa só etapa travada (pedidos simultâneos esperam a vez).
+ * $campo 'tent' registra uma tentativa e devolve false se algum limite estourou; 'ok' registra uma reserva criada.
+ */
+function contar(string $arq, string $campo, int $agora): bool
+{
+    $f = @fopen($arq, 'c+');
+    if (!$f) return true; // sem arquivo temporário não dá para contar: não barra quem reserva
+    flock($f, LOCK_EX);
+    $reg = json_decode((string) stream_get_contents($f), true);
+    $recentes = fn($l) => array_values(array_filter((array) $l, fn($t) => is_int($t) && $t > $agora - 3600));
+    $reg = ['ok' => $recentes($reg['ok'] ?? []), 'tent' => $recentes($reg['tent'] ?? [])];
+    $livre = $campo !== 'tent' || (count($reg['ok']) < MAX_POR_IP_HORA && count($reg['tent']) < MAX_TENTATIVAS_HORA);
+    if ($livre) {
+        $reg[$campo][] = $agora;
+        ftruncate($f, 0);
+        rewind($f);
+        fwrite($f, json_encode($reg));
+    }
+    flock($f, LOCK_UN);
+    fclose($f);
+    return $livre;
+}
+
+if (!contar($arq, 'tent', $agora)) {
     responder(429, ['ok' => false, 'motivo' => 'limite']);
 }
-$tentativas[] = $agora;
-@file_put_contents($arq, json_encode(['ok' => $envios, 'tent' => $tentativas]), LOCK_EX);
 
 $entrada = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($entrada)) {
@@ -75,8 +94,7 @@ if (!is_array($json)) {
 }
 
 if (!empty($json['ok'])) {
-    $envios[] = $agora;
-    @file_put_contents($arq, json_encode(['ok' => $envios, 'tent' => $tentativas]), LOCK_EX);
+    contar($arq, 'ok', $agora);
     // a agenda pública muda: descarta o cache do leitor para o site mostrar já
     @unlink(sys_get_temp_dir() . '/labmaker-agenda-' . md5('labmaker.breves@ifpa.edu.br') . '.json');
 }
