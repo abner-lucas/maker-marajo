@@ -112,7 +112,7 @@ export const BookingPage: React.FC = () => {
   const [projectDesc, setProjectDesc] = useState<string>('');
   // estado do envio para a agenda do LabMaker
   const [envio, setEnvio] = useState<
-    'parado' | 'enviando' | 'ok' | 'conflito' | 'limite' | 'indisponivel' | 'falha'
+    'parado' | 'enviando' | 'ok' | 'conflito' | 'limite' | 'passado' | 'indisponivel' | 'falha'
   >('parado');
   const [armadilha, setArmadilha] = useState('');
   // repetição semanal
@@ -162,6 +162,9 @@ export const BookingPage: React.FC = () => {
     return lista;
   }, [repetir, bookingDate, repetirAte, diasSemana]);
   const repeticaoValida = !repetir || (ocorrencias.length > 0 && ocorrencias.length <= MAX_ENCONTROS);
+  // não deixa reservar data/hora que já passou (o Apps Script também recusa)
+  const hoje = chaveDia(new Date());
+  const noPassado = new Date(`${ocorrencias[0] ?? bookingDate}T${horaInicio}:00-03:00`).getTime() <= Date.now();
   // feriados / pontos facultativos nos dias escolhidos (aviso, não bloqueio)
   const diasEspeciais = ocorrencias.flatMap((d) =>
     datasEspeciaisDoDia(eventos, d).filter((e) => e.especial !== 'comemorativa')
@@ -217,7 +220,7 @@ export const BookingPage: React.FC = () => {
    */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!horarioValido || !finalidadeValida || !repeticaoValida || envio === 'enviando') return;
+    if (!horarioValido || noPassado || !finalidadeValida || !repeticaoValida || envio === 'enviando') return;
     setEnvio('enviando');
     setDatasOcupadas([]);
     try {
@@ -252,6 +255,7 @@ export const BookingPage: React.FC = () => {
         return setEnvio('conflito');
       }
       if (dados.motivo === 'limite') return setEnvio('limite');
+      if (dados.motivo === 'invalido' && /passado/i.test(String((dados as { detalhe?: string }).detalhe))) return setEnvio('passado');
       // nada é aberto: se o serviço não estiver ligado, só avisa
       if (dados.motivo === 'nao-configurado') return setEnvio('indisponivel');
       setEnvio('falha');
@@ -364,8 +368,12 @@ export const BookingPage: React.FC = () => {
                     type="date"
                     onClick={abrirSeletor}
                     required
+                    min={hoje}
                     value={bookingDate}
-                    onChange={(e) => setBookingDate(e.target.value)}
+                    onChange={(e) => {
+                      setBookingDate(e.target.value);
+                      if (envio === 'passado') setEnvio('parado');
+                    }}
                     className="w-full rounded-xl border border-wb-line bg-white px-4 py-2.5 text-[14.5px] font-semibold text-wb-ink focus:border-wb-orange focus:outline-none"
                   />
                 </div>
@@ -439,6 +447,14 @@ export const BookingPage: React.FC = () => {
                   </select>
                 </label>
               </div>
+
+              {noPassado && (
+                <p role="alert" className="mt-4 rounded-xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] px-4 py-3 text-[13.5px] font-semibold text-wb-red">
+                  {bookingDate < hoje
+                    ? 'Essa data já passou. Escolha hoje ou um dia futuro.'
+                    : 'Esse horário de hoje já passou. Escolha um início mais tarde ou outro dia.'}
+                </p>
+              )}
 
               <p className="mt-4 text-[12.5px] font-bold text-wb-ink-3">Atalhos de horário:</p>
               <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -698,7 +714,7 @@ export const BookingPage: React.FC = () => {
             <div className="border-t border-wb-line pt-6 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                disabled={!horarioValido || !finalidadeValida || !repeticaoValida || envio === 'enviando'}
+                disabled={!horarioValido || noPassado || !finalidadeValida || !repeticaoValida || envio === 'enviando'}
                 className="wb-btn wb-btn-primary h-13 px-7 text-[15.5px] flex-1 sm:flex-initial disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Calendar className="h-5 w-5" />
@@ -739,6 +755,11 @@ export const BookingPage: React.FC = () => {
                   {datasOcupadas.length
                     ? `Horário já ocupado em: ${datasOcupadas.map(dataBR).join(', ')}. Ajuste e envie de novo.`
                     : 'Esse horário acabou de ser ocupado. Escolha outro e envie de novo.'}
+                </p>
+              )}
+              {envio === 'passado' && (
+                <p className="rounded-2xl bg-[color-mix(in_srgb,var(--wb-red)_10%,transparent)] p-4 text-[14px] font-semibold text-wb-red">
+                  Esse horário já passou. Escolha uma data e um horário futuros.
                 </p>
               )}
               {envio === 'limite' && (
